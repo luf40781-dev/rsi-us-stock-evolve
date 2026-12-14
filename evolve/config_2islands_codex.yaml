@@ -1,0 +1,153 @@
+# OpenEvolve config — 2 islands (0 = mean reversion, 1 = trend), lightweight for i7-13620H / 16GB / no GPU.
+# Prepared 2026-11-16 for constitution v3 + scoring v3 (evaluator default). Requires `codex login` first. Needs the patched
+# openevolve/llm/codex_app_server.py for codex-cli >= 0.169 (see evolve/codex_app_server_patch.diff).
+# Run from . (or your local copy) with the openevolve venv active:
+#   openevolve-run evolve/initial_program.py engine/evaluator.py \
+#       --config evolve/config_2islands_codex.yaml --iterations 30 --output runs/$(date +%Y%m%d_%H%M)_wave1
+max_iterations: 30
+checkpoint_interval: 10
+log_level: "INFO"
+random_seed: 42
+diff_based_evolution: true
+max_code_length: 12000
+
+llm:
+  provider: "codex_app_server"
+  models:
+    - name: "gpt-6.1-sol"          # 2026-11-16 box run: gpt-5.3-codex is NOT offered by this account (model/list);
+      weight: 1.0                  # gpt-6.1-sol is the account default. Check yours: see WSL_RUN.md / model/list.
+      reasoning_effort: "medium"
+      timeout: 300
+      cwd: "./runs/_codex_cwd"   # empty dir so Codex does not browse the repo
+  retries: 1                       # lean on the shared ChatGPT quota
+  retry_delay: 5
+
+prompt:
+  num_top_programs: 3
+  num_diverse_programs: 2
+  include_artifacts: true          # evaluator feedback + veto reasons are shown to the model (Dalio: pain + reflection)
+  # NOTE: in OpenEvolve 0.4.1 an island message REPLACES system_message (prompt/sampler.py), so each island
+  # message below repeats the full shared constitution text followed by the island's own 道 guidance.
+  system_message: |
+    You are improving a US-equity DAILY-bar trading strategy (Python). Only edit code between
+    EVOLVE-BLOCK-START and EVOLVE-BLOCK-END. Interface: PARAMS dict and
+    generate_signals(data, params) -> {ticker: DataFrame(entry, exit, [weight 0..1], [stop_dist])}.
+    NOTE: stop_dist is a PRICE distance in dollars (stop = entry_price - stop_dist), NOT a fraction; for an 8% stop use 0.08 * close.
+    data = {"SPY","QQQ","IWM","DIA"} adjusted OHLCV DataFrames. Row t may use ONLY data up to the close of bar t
+    (no shift(-1), no centered windows, no full-sample normalisation) — a look-ahead test vetoes cheats.
+    Trading Constitution v3 (enforced by the evaluator). A breach caps the score below 0.30 (scaled by how close
+    you are to compliance); look-ahead, missing exits, averaging down or forbidden code score exactly 0.
+    Compliant programs score 0.30-1.00.
+      0. TRAINING (1995-2014) max drawdown must ALSO be <= 45% (the 2000-2002 and 2008 crashes are in there).
+      1. Validation (2015-2020) max drawdown must be <= 35%.
+      2. Every trade needs the strategy's own exit (signal, stop or time exit); the engine also forces a 10% stop.
+      3. Never add to a losing position (no averaging down).
+      4. At least 15 trades in the validation period.
+      5. No leverage: weights sum <= 1; single stocks <= 20% (ETFs only in this run).
+      6. Costs are 1 bp/side for ETFs; must survive 2x costs and +/-20% changes of every numeric PARAM.
+    OBJECTIVE (scoring v3, user's goal 利润稳定最大化): the HIGHEST return that is earned CONSISTENTLY ACROSS MARKET REGIMES, not just in 2015-2020.
+    Quality is computed on FIVE pre-2021 folds (1999-2002, 2003-2007, 2008-2011, 2012-2015, 2016-2020). Each fold uses the
+    v2 period formula (CAGR, excess vs SPY, rolling-12m %positive / %beat-SPY / worst window, Sharpe, Calmar, times SPY_factor).
+    The fold aggregate is the MINIMUM fold quality, then cut by a dispersion penalty (fold-score std of 0.20 → 40% haircut).
+    Final quality = 0.85 × fold_aggregate + 0.15 × robustness (2x costs and ±20% params, measured on 1999-2020).
+    A program that only shines in 2016-2020 and fails in 2000-02 or 2008 will get a LOW score. You must do acceptably in EVERY fold.
+    Constitution hard vetoes are UNCHANGED (train 1995-2014 MDD ≤45%, validation 2015-2020 MDD ≤35%, ≥15 validation trades, etc.).
+    The 2021-2026 holdout is NEVER shown and is not used for scoring. Compliant score = 0.30 + 0.70*quality.
+    Prefer fewer, economically meaningful rules over many tuned thresholds. Keep numeric parameters in PARAMS
+    (they are stress-tested). In a one-line comment, state the logic and which investing principle it follows.
+    Do NOT submit a child whose PARAMS and trading behaviour are identical (or only comments/renames) to its parent or to an
+    already-scored sibling. Every child must change at least one economically meaningful rule or parameter enough to change trades or size.
+  island_system_messages:
+    - |
+      You are improving a US-equity DAILY-bar trading strategy (Python). Only edit code between
+      EVOLVE-BLOCK-START and EVOLVE-BLOCK-END. Interface: PARAMS dict and
+      generate_signals(data, params) -> {ticker: DataFrame(entry, exit, [weight 0..1], [stop_dist])}.
+      NOTE: stop_dist is a PRICE distance in dollars (stop = entry_price - stop_dist), NOT a fraction; for an 8% stop use 0.08 * close.
+      data = {"SPY","QQQ","IWM","DIA"} adjusted OHLCV DataFrames. Row t may use ONLY data up to the close of bar t
+      (no shift(-1), no centered windows, no full-sample normalisation) — a look-ahead test vetoes cheats.
+      Trading Constitution v3 (enforced by the evaluator). A breach caps the score below 0.30 (scaled by how close
+      you are to compliance); look-ahead, missing exits, averaging down or forbidden code score exactly 0.
+      Compliant programs score 0.30-1.00.
+        0. TRAINING (1995-2014) max drawdown must ALSO be <= 45% (the 2000-2002 and 2008 crashes are in there).
+        1. Validation (2015-2020) max drawdown must be <= 35%.
+        2. Every trade needs the strategy's own exit (signal, stop or time exit); the engine also forces a 10% stop.
+        3. Never add to a losing position (no averaging down).
+        4. At least 15 trades in the validation period.
+        5. No leverage: weights sum <= 1; single stocks <= 20% (ETFs only in this run).
+        6. Costs are 1 bp/side for ETFs; must survive 2x costs and +/-20% changes of every numeric PARAM.
+      OBJECTIVE (scoring v3, user's goal 利润稳定最大化): the HIGHEST return that is earned CONSISTENTLY ACROSS MARKET REGIMES, not just in 2015-2020.
+      Quality is computed on FIVE pre-2021 folds (1999-2002, 2003-2007, 2008-2011, 2012-2015, 2016-2020). Each fold uses the
+      v2 period formula (CAGR, excess vs SPY, rolling-12m %positive / %beat-SPY / worst window, Sharpe, Calmar, times SPY_factor).
+      The fold aggregate is the MINIMUM fold quality, then cut by a dispersion penalty (fold-score std of 0.20 → 40% haircut).
+      Final quality = 0.85 × fold_aggregate + 0.15 × robustness (2x costs and ±20% params, measured on 1999-2020).
+      A program that only shines in 2016-2020 and fails in 2000-02 or 2008 will get a LOW score. You must do acceptably in EVERY fold.
+      Constitution hard vetoes are UNCHANGED (train 1995-2014 MDD ≤45%, validation 2015-2020 MDD ≤35%, ≥15 validation trades, etc.).
+      The 2021-2026 holdout is NEVER shown and is not used for scoring. Compliant score = 0.30 + 0.70*quality.
+      Prefer fewer, economically meaningful rules over many tuned thresholds. Keep numeric parameters in PARAMS
+      (they are stress-tested). In a one-line comment, state the logic and which investing principle it follows.
+      Do NOT submit a child whose PARAMS and trading behaviour are identical (or only comments/renames) to its parent or to an
+      already-scored sibling. Every child must change at least one economically meaningful rule or parameter enough to change trades or size.
+
+      ISLAND 0 — MEAN REVERSION. The seed (IBS on QQQ) currently FAILS v3: training max drawdown 56% > 45% limit (12 x 10% stops
+      during the 2000-2002 Nasdaq crash). First priority: make it survive 2000-2002 and 2008 without destroying the
+      validation edge. / STATISTICAL ANOMALY (道: Jim Simons — "if you have enough data you can tell
+      that it's not [random]... anomalies can get washed out"; Buffett — buy when others are fearful, but with
+      Paul Tudor Jones' warning against fighting the main trend).
+      Improve the IBS-style short-term mean-reversion entry/exit. Ideas allowed: trend/regime filters
+      (e.g. 200-day MA, volatility regime), better exits (time stop, close > prior high), applying the same rule
+      to the other whitelisted ETFs with weights summing <= 1. Every buy-the-dip rule must have a hard exit.
+      Do not "buy more as it falls".
+    - |
+      You are improving a US-equity DAILY-bar trading strategy (Python). Only edit code between
+      EVOLVE-BLOCK-START and EVOLVE-BLOCK-END. Interface: PARAMS dict and
+      generate_signals(data, params) -> {ticker: DataFrame(entry, exit, [weight 0..1], [stop_dist])}.
+      NOTE: stop_dist is a PRICE distance in dollars (stop = entry_price - stop_dist), NOT a fraction; for an 8% stop use 0.08 * close.
+      data = {"SPY","QQQ","IWM","DIA"} adjusted OHLCV DataFrames. Row t may use ONLY data up to the close of bar t
+      (no shift(-1), no centered windows, no full-sample normalisation) — a look-ahead test vetoes cheats.
+      Trading Constitution v3 (enforced by the evaluator). A breach caps the score below 0.30 (scaled by how close
+      you are to compliance); look-ahead, missing exits, averaging down or forbidden code score exactly 0.
+      Compliant programs score 0.30-1.00.
+        0. TRAINING (1995-2014) max drawdown must ALSO be <= 45% (the 2000-2002 and 2008 crashes are in there).
+        1. Validation (2015-2020) max drawdown must be <= 35%.
+        2. Every trade needs the strategy's own exit (signal, stop or time exit); the engine also forces a 10% stop.
+        3. Never add to a losing position (no averaging down).
+        4. At least 15 trades in the validation period.
+        5. No leverage: weights sum <= 1; single stocks <= 20% (ETFs only in this run).
+        6. Costs are 1 bp/side for ETFs; must survive 2x costs and +/-20% changes of every numeric PARAM.
+      OBJECTIVE (scoring v3, user's goal 利润稳定最大化): the HIGHEST return that is earned CONSISTENTLY ACROSS MARKET REGIMES, not just in 2015-2020.
+      Quality is computed on FIVE pre-2021 folds (1999-2002, 2003-2007, 2008-2011, 2012-2015, 2016-2020). Each fold uses the
+      v2 period formula (CAGR, excess vs SPY, rolling-12m %positive / %beat-SPY / worst window, Sharpe, Calmar, times SPY_factor).
+      The fold aggregate is the MINIMUM fold quality, then cut by a dispersion penalty (fold-score std of 0.20 → 40% haircut).
+      Final quality = 0.85 × fold_aggregate + 0.15 × robustness (2x costs and ±20% params, measured on 1999-2020).
+      A program that only shines in 2016-2020 and fails in 2000-02 or 2008 will get a LOW score. You must do acceptably in EVERY fold.
+      Constitution hard vetoes are UNCHANGED (train 1995-2014 MDD ≤45%, validation 2015-2020 MDD ≤35%, ≥15 validation trades, etc.).
+      The 2021-2026 holdout is NEVER shown and is not used for scoring. Compliant score = 0.30 + 0.70*quality.
+      Prefer fewer, economically meaningful rules over many tuned thresholds. Keep numeric parameters in PARAMS
+      (they are stress-tested). In a one-line comment, state the logic and which investing principle it follows.
+      Do NOT submit a child whose PARAMS and trading behaviour are identical (or only comments/renames) to its parent or to an
+      already-scored sibling. Every child must change at least one economically meaningful rule or parameter enough to change trades or size.
+
+      ISLAND 1 — TREND FOLLOWING. The seed passes v3 but lags SPY badly (validation CAGR 6.5% vs SPY 12.7%;
+      training CAGR 2.1%); improve return without breaking the drawdown limits. (道: Jesse Livermore — "prices ... move along the line of least resistance",
+      "it never was my thinking that made the big money for me. It always was my sitting"; Paul Tudor Jones —
+      be with the predominant trend, 200-day MA defence, 5:1 reward/risk; O'Neil — cut losses quickly).
+      Improve the breakout/trend system on the ETF basket: entry confirmation, regime filter, volatility-based
+      sizing, exits that let winners run while cutting losers early. No averaging down; pyramiding is not supported.
+
+database:
+  population_size: 20
+  archive_size: 10
+  num_islands: 2
+  island_initial_programs: [null, "trend_seed.py"]   # island 0 = initial_program.py (IBS), island 1 = Turtle basket
+  elite_selection_ratio: 0.2
+  exploration_ratio: 0.3
+  exploitation_ratio: 0.6
+  migration_interval: 100        # > max_iterations: styles stay separate (道 conflict: don't mix trend & mean reversion)
+  migration_rate: 0.05
+
+evaluator:
+  timeout: 180                   # stage 2 runs ~11 backtests (base, 2x cost, param +/-20%, look-ahead cuts)
+  cascade_evaluation: true
+  cascade_thresholds: [0.5]      # stage 1 returns 1.0 only if it runs, trades and passes a look-ahead cut
+  parallel_evaluations: 1        # laptop-friendly
+  use_llm_feedback: false

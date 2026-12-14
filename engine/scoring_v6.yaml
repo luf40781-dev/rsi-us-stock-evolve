@@ -1,0 +1,23 @@
+# 评分 v6 —— 绝对盈利优先（用户 2026-11-27 t454u 更正目标，t456u 批准方案；承诺 C74/C75）
+# 目标：每个周期都绝对盈利（跌市少赚可以、不能亏；涨市尽量多赚）。SPY 只当对照闸门，不进加分。
+# 与 v4/v5 的区别：删掉 excess_return、mdd_vs_spy、sharpe_vs_spy、calmar_vs_spy、pct_beat_spy 和 spy_factor 乘数。
+# 新建文件，不替换现役 scoring_v4.yaml / scoring_v5.yaml；evaluator.py 默认值不变。实现：engine/scoring_v6.py。
+# 只用 ≤2020-12-31 的数据；2021+ 一律不读（代码断言）。
+version: "scoring_v6"
+objective: "绝对盈利优先：滚动 12 个月为正的窗口越多越好；SPY 下跌年份自身不亏；SPY 上涨年份自身尽量多赚"
+approved: "用户 2026-11-27 t456u「全部照你的方案做」批准 C74 报告提案 1；新建，不改现役评分器"
+window: {start: "1999-01-01", end: "2020-12-31", rolling_days: 252}
+weights:              # 合计 1.00
+  pos_windows: 0.25   # 滚动 252 日窗口里绝对为正的占比 s：clip((s-0.5)/0.5)
+  down_years: 0.20    # SPY 日历年为负的年份里自身平均亏损 L（只算亏的部分）：clip(1 - L/0.05)
+  up_years: 0.20      # SPY 日历年为正的年份里自身平均收益 U：clip(U/0.25)
+  return_abs: 0.15    # 全窗口年化 CAGR：clip(CAGR/0.20)
+  worst_window: 0.10  # 最差滚动 12 个月 W：clip(1 + W/0.20)
+  year_positive: 0.10 # 自身为正的完整日历年占比 y：clip((y-0.5)/0.5)
+gates:                # 只当闸门，不加分；任一不过：score = min(0.2999, 0.30*quality)
+  constitution: "该线自己宪法的硬否决（ETF 进化候选 = engine/constitution_v4.yaml 硬否决）"
+  same_exposure: "窗口年化 > 同样平均仓位静态对照（平均仓位×SPY + 其余×13 周国债，每日按固定比例）；没有仓位序列时改为 > SPY 买入持有"
+pass_floor: 0.30
+notes:
+  - "不含 v4 的稳健性扰动、复杂度和换手惩罚；C36 统一引擎 v1 时再决定是否加回（只能加绝对口径）"
+  - "完整日历年 = 窗口内首尾齐全的年份"

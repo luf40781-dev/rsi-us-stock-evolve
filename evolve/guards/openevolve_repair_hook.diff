@@ -1,0 +1,44 @@
+diff --git a/openevolve/process_parallel.py b/openevolve/process_parallel.py
+index 537d037..8fc01a6 100644
+--- a/openevolve/process_parallel.py
++++ b/openevolve/process_parallel.py
+@@ -430,6 +430,39 @@ def _run_iteration(
+                 error=f"Generated code exceeds maximum length ({len(child_code)} > {_worker_config.max_code_length})"
+             )
+ 
++        # --- rsi-trading P1 guard repair hook (no-op unless RSI_GUARD_REPAIR=1) ---
++        # Health-checks the child (static + train-slice dynamic, no returns computed); on failure asks the same
++        # LLM to fix it with the error text, max GUARD_REPAIR_MAX_ROUNDS (default 3). The repaired code is what
++        # gets stored and evaluated, so the database stays faithful to what was scored.
++        import os as _rsi_os
++        if _rsi_os.environ.get("RSI_GUARD_REPAIR") == "1":
++            try:
++                import sys as _rsi_sys
++                _rsi_root = _rsi_os.environ.get("RSI_ROOT", "/workspace/rsi-trading")
++                if _rsi_root not in _rsi_sys.path:
++                    _rsi_sys.path.insert(0, _rsi_root)
++                from evolve.guards.repair import openevolve_hook as _rsi_hook
++
++                def _rsi_generate(_txt):
++                    return _run_worker_async(
++                        _worker_llm_ensemble.generate_with_context(
++                            system_message=prompt["system"],
++                            messages=[{"role": "user", "content": _txt}],
++                        )
++                    )
++
++                _rsi_enforce = None
++                if _worker_config.enforce_evolve_blocks:
++                    from openevolve.utils.code_utils import enforce_evolve_blocks as _rsi_eb
++                    _rsi_enforce = _rsi_eb
++                _rsi_new = _rsi_hook(child_code, parent.code, _rsi_generate, _rsi_enforce,
++                                     context={"iteration": iteration, "parent_id": parent.id})
++                if _rsi_new and len(_rsi_new) <= _worker_config.max_code_length:
++                    child_code = _rsi_new
++            except Exception as _rsi_e:
++                logger.warning(f"rsi guard repair hook skipped: {_rsi_e}")
++        # --- end rsi-trading hook ---
++
+         # Evaluate the child program
+         import uuid
+ 

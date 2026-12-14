@@ -1,0 +1,242 @@
+{
+ "version": "grid-v1",
+ "approved": "2026-12-01 15:07 America/Toronto，你答复卡片 t714s3931（请求出处 t714u）：「行情判断先建只记录版」「震荡市和快速崩盘加进标准行情表」「行情格子规则和夜检写进宪法和总纲」；S1–S13 来自总纲 v1.13 §7.6（t596u）",
+ "status_note": "改本文件任何一格（拆、并、新开、改定义或阈值）只能先样本外回测、再经你批准，另存 grid-v2 并在 governance/regime_grid_versions.jsonl 登记；夜检 tools/check_regime_grid_rule.py 核对本文件 sha256 与登记一致。",
+ "cap_total_cells": 60,
+ "cap_note": "几十格以内；夜检上限暂按 60 格，改上限须你批准（t710u：格子必须有限）",
+ "cells": [
+  {
+   "code": "S1",
+   "dim": "trend",
+   "name": "SPY 在 200 日线上",
+   "def": "前一收盘 SPY > 200 日简单均线",
+   "source": "总纲 §7.6 第 2 条（t596u）",
+   "test_status": "标准格，§7.6 起每个测试都跑"
+  },
+  {
+   "code": "S2",
+   "dim": "trend",
+   "name": "SPY 在 200 日线下",
+   "def": "前一收盘 SPY ≤ 200 日简单均线",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "X1",
+   "dim": "trend_sub",
+   "name": "刚跌破 200 日线头 21 天",
+   "def": "S2 连续成立的头 21 个交易日",
+   "source": "交易宪法「情境工具」第 9 条；results/fam_2026-12-01-13/run.py first21_below200",
+   "test_status": "扩展格，已在族批里测"
+  },
+  {
+   "code": "S3",
+   "dim": "vix_level",
+   "name": "VIX ≥ 20",
+   "def": "前一收盘 VIX ≥ 20",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "S4",
+   "dim": "vix_level",
+   "name": "VIX < 20",
+   "def": "前一收盘 VIX < 20",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "S5",
+   "dim": "vix_dir",
+   "name": "VIX 高于自身 50 日线",
+   "def": "VIX > VIX 50 日均线",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "S6",
+   "dim": "vix_dir",
+   "name": "VIX 低于自身 50 日线",
+   "def": "VIX ≤ VIX 50 日均线",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "S7",
+   "dim": "rates",
+   "name": "10 年期利率 63 日上行",
+   "def": "FRED DGS10（滞后 1 天）减 63 个交易日前 > 0",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "S8",
+   "dim": "rates",
+   "name": "10 年期利率 63 日下行",
+   "def": "同上 ≤ 0",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "S9",
+   "dim": "dd",
+   "name": "浅回撤 > −5%",
+   "def": "SPY 距 252 日最高收盘 > −5%",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "S10",
+   "dim": "dd",
+   "name": "中回撤 −5%~−15%",
+   "def": "−15% < 距 252 日高点 ≤ −5%",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "S11",
+   "dim": "dd",
+   "name": "深回撤 ≤ −15%",
+   "def": "距 252 日高点 ≤ −15%",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "S12",
+   "dim": "season",
+   "name": "冬半年 11–4 月",
+   "def": "标签日所在月份 ∈ 11、12、1、2、3、4",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "S13",
+   "dim": "season",
+   "name": "夏半年 5–10 月",
+   "def": "标签日所在月份 ∈ 5–10",
+   "source": "总纲 §7.6",
+   "test_status": "标准格"
+  },
+  {
+   "code": "S_RANGE",
+   "dim": "range",
+   "name": "震荡市",
+   "def": "价格和长期趋势方向不一致：SPY 在 200 日线上但 200 日线比 20 个交易日前没有上升，或 SPY 在 200 日线下但 200 日线比 20 个交易日前仍在上升（沿用 results/robust_regime_study_2026-11-23 的「上升 / 熊市」判定，本格 = 两者都不是的日子）",
+   "source": "总纲 v1.17 §7.6 第 2 条（t714s3931 批准新增）",
+   "test_status": "定义在 2026-11-23 稳健分情况研究里用过（不含急跌、反弹时训练段 4%、验证段 6% 的天数）；作为 §7.6 标准格的逐工具情境测试尚未跑，排进日期批次"
+  },
+  {
+   "code": "S_CRASH",
+   "dim": "crash",
+   "name": "快速崩盘",
+   "def": "SPY 距 252 日最高收盘 ≤ −10% 且 20 日已实现波动年化 ≥ 25%（沿用 results/robust_regime_study_2026-11-23「急跌」判定）",
+   "source": "总纲 v1.17 §7.6 第 2 条（t714s3931 批准新增）；动量线宪法第 3 节「快速崩盘」",
+   "test_status": "定义在 2026-11-23 稳健分情况研究里用过（训练段 11%、验证段 6% 的天数）；作为 §7.6 标准格的逐工具情境测试尚未跑，排进日期批次。注意：族批 fam-12-01-13 里叫 S_crash 的格是另一个定义（回撤 −5%~−10% 且在 200 日线上），不是本格"
+  },
+  {
+   "code": "S23",
+   "dim": "ext",
+   "name": "200 日线仍向上",
+   "def": "200 日线 > 21 个交易日前",
+   "source": "results/c14_batch2_2026-11-29/run.py:375",
+   "test_status": "扩展格"
+  },
+  {
+   "code": "S26",
+   "dim": "ext",
+   "name": "VIX ≥ 40",
+   "def": "前一收盘 VIX ≥ 40",
+   "source": "同上",
+   "test_status": "扩展格"
+  },
+  {
+   "code": "S27",
+   "dim": "ext",
+   "name": "距历史高点 ≤ −20%",
+   "def": "SPY 距全部历史最高收盘 ≤ −20%",
+   "source": "同上",
+   "test_status": "扩展格"
+  },
+  {
+   "code": "S28",
+   "dim": "ext",
+   "name": "距历史高点 > −10%",
+   "def": "SPY 距全部历史最高收盘 > −10%",
+   "source": "同上",
+   "test_status": "扩展格"
+  },
+  {
+   "code": "S30",
+   "dim": "ext",
+   "name": "SPY 高于一年前",
+   "def": "SPY > 252 个交易日前",
+   "source": "同上",
+   "test_status": "扩展格"
+  },
+  {
+   "code": "S33",
+   "dim": "ext",
+   "name": "QQQ 在 200 日线上",
+   "def": "QQQ > 200 日均线",
+   "source": "同上",
+   "test_status": "扩展格"
+  },
+  {
+   "code": "S35",
+   "dim": "ext",
+   "name": "GLD 在 200 日线上",
+   "def": "GLD > 200 日均线（本地无 GLD 日线时标未知）",
+   "source": "同上",
+   "test_status": "扩展格"
+  },
+  {
+   "code": "S36",
+   "dim": "ext",
+   "name": "IWM 在 200 日线上",
+   "def": "IWM > 200 日均线",
+   "source": "同上",
+   "test_status": "扩展格"
+  },
+  {
+   "code": "U0",
+   "dim": "fallback",
+   "name": "极端/未知",
+   "def": "趋势或回撤数据缺失/过期，或超出历史常见范围（VIX ≥ 60、SPY 单日涨跌 ≥ 7%、距 252 日高点 ≤ −35%，阈值待测建议）；只用最保守的规矩：先保命、不开新的进攻工具，事后复查",
+   "source": "草案 C.0.1（t710u）",
+   "test_status": "兜底格，不做情境测试"
+  }
+ ],
+ "primary": {
+  "order": [
+   "U0 极端/未知",
+   "S_CRASH 快速崩盘",
+   "熊市（S2 且 200 日线 20 日内下行）",
+   "上升（S1 且 200 日线 20 日内上行）",
+   "S_RANGE 震荡市"
+  ],
+  "note": "主行情 = 按此顺序第一个成立的；给盘中和每天报告看，不是额外的格子"
+ },
+ "momentum_env": {
+  "MOM_C1": "动量线宪法第 3 节「熊后 / V 形反转」条件 A 或 B，且 SPY 收在 50 日线上",
+  "MOM_STRONG": "G11 开（50 日线 > 200 日线且 200 日线向上）且 D1 开（SPY 在 200 日线上且标普一半以上成分股在 200 日线上）",
+  "MOM_STRONG_NARROW": "G11 开、D1 关",
+  "MOM_G11_BREADTH_UNKNOWN": "G11 开、宽度数据缺失（分不出强势顺风 / 偏强但宽度不够）",
+  "MOM_WEAK": "G11 关",
+  "MOM_CRASH": "S_CRASH 成立"
+ },
+ "anti_whipsaw": {
+  "status": "待测建议，不是定稿（t709u）；第一版只记录",
+  "confirm_days": 3,
+  "trend_band": 0.01,
+  "vix_enter_fast": 22.0,
+  "vix_exit_below": 19.0,
+  "dd_band": 0.01,
+  "crash_enter_immediate": true
+ },
+ "intraday_triggers": {
+  "status": "待测建议；触发只重算、报警、记账，不改当天正式标签、不换工具、不下单",
+  "vix_jump": 0.3,
+  "spy_drop": -0.03,
+  "spy_below_sma200": true
+ }
+}

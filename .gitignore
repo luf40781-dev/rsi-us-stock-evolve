@@ -1,0 +1,14 @@
+.secrets/
+.env
+*.pem
+*.key
+__pycache__/
+*.pyc
+*.bak*
+data/
+results/
+runs/
+seeds/
+x_collection/
+robust_candidates/
+.venv/
