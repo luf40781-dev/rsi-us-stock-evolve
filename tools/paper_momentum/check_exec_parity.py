@@ -22,7 +22,7 @@ from datetime import date, datetime, time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-ROOT = Path("/workspace/rsi-trading")
+ROOT = Path(os.environ.get("RSI_ROOT", Path(__file__).resolve().parents[2]))
 PM = ROOT / "results" / "paper_momentum"
 OUTDIR = PM / "exec_parity"
 CFG_PATH = ROOT / "tools" / "paper_momentum" / "mom_config.json"

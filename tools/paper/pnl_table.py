@@ -9,7 +9,7 @@
     非交易日（周末或 NYSE 全日休市）列名改为「最近交易日（MM/DD 周X）赚/亏」，
     表上方注明「今天休市，数据沿用 MM/DD 周X 收盘」；交易日列名不变。
   - 「11/30 起赚/亏」（10 天 +$1,000 目标，C78）= 当日净值 − 2026-11-27 收盘基线
-    − 基线之后该线累计本金调整（transfer_in）。合计 = 当日合计净值 − $149,182.11。
+    − 基线之后该线累计本金调整（transfer_in）。合计 = 当日合计净值 − $150,416.67。
     本金调整不算盈亏。窗口是 11/30–12/11，起点是 11/27 收盘。
   - 「开始以来赚/亏」= daily_summary 的 total_pnl（相对当前本金窗口），格子里写起算日
     （csv 的 spy_baseline_date）。
@@ -745,14 +745,14 @@ def check_consistency(day: str) -> list[str]:
 
 def self_test() -> int:
     # 纯公式：不依赖当天文件
-    assert contribution(85219.63, 50142.78, 34780.0) == 296.85
-    assert contribution(30243.87, 49424.09, -19250.0) == 69.78
-    assert contribution(34170.99, 49615.24, -15530.0) == 85.75
+    assert contribution(86454.19, 51377.34, 34780.0) == 296.85
+    assert contribution(31478.43, 50658.65, -19250.0) == 69.78
+    assert contribution(35405.55, 50849.80, -15530.0) == 85.75
     assert round(69.78 + 85.75 + 296.85, 2) == 452.38
-    assert round(149634.49 - 149182.11, 2) == 452.38
+    assert round(150869.05 - 150416.67, 2) == 452.38
     assert money_pnl(-384.57) == "−$384.57"
     assert money_pnl(452.38) == "+$452.38"
-    assert money(85219.63) == "$85,219.63"
+    assert money(86454.19) == "$86,454.19"
     assert pct(-0.004493) == "−0.45%"
     assert status_mark(-384.57, 439.63) == "⚠"
     assert status_mark(10, 10) == "✅"

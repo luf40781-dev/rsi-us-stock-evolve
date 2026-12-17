@@ -9,7 +9,7 @@ tools/run_one_evolve_guarded.sh <输出目录> <config.yaml> [轮数]
 #   价值岛：GUARD_BASE_EVALUATOR=engine/evaluator_value.py tools/run_one_evolve_guarded.sh ...
 ```
 - `guarded_evaluator.py` 暴露 `evaluate / evaluate_stage1 / evaluate_stage2`：先 P1 体检，再 P2 去重，都过了才调用原评估器（`engine/evaluator.py` 或 `engine/evaluator_value.py`，只 import 不改）。
-- 自动修代码在 OpenEvolve 的 worker 里做（`/workspace/openevolve/openevolve/process_parallel.py` 加了一段只在 `RSI_GUARD_REPAIR=1` 时生效的钩子，diff 见 `openevolve_repair_hook.diff`，原文件备份 `process_parallel.orig_88efea9.py`）：体检不过 → 把错误文本交给同一个 LLM 改，最多 3 轮 → 修好的代码才是 OpenEvolve 存档和打分的代码。
+- 自动修代码在 OpenEvolve 的 worker 里做（`openevolve/process_parallel.py` (local OpenEvolve checkout) 加了一段只在 `RSI_GUARD_REPAIR=1` 时生效的钩子，diff 见 `openevolve_repair_hook.diff`，原文件备份 `process_parallel.orig_88efea9.py`）：体检不过 → 把错误文本交给同一个 LLM 改，最多 3 轮 → 修好的代码才是 OpenEvolve 存档和打分的代码。
 - 每个评估结果都带 artifact `related_cards`（P3 检索出的 3–5 张相关旧实验卡，至少含 1 张失败卡），配置里 `prompt.include_artifacts: true` 时下一轮提示词会看到。也可以用 `python -m evolve.guards.cards inject <in.yaml> <out.yaml> --query "..."` 把卡片块追加进 system_message 和每个岛的 system message。
 
 ## P1 体检（`health.py`，不算试错，不算任何收益）
@@ -39,6 +39,6 @@ tools/run_one_evolve_guarded.sh <输出目录> <config.yaml> [轮数]
 
 ## 测试
 ```
-cd /workspace/rsi-trading && /workspace/openevolve/.venv/bin/python -m unittest evolve.guards.tests.test_guards -v
+cd <repo> && python -m unittest evolve.guards.tests.test_guards -v
 ```
 （系统 python3 没装 yaml，读真实数据的用例会失败，请用 OpenEvolve 的 venv。）

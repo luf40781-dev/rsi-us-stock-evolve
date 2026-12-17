@@ -38,10 +38,10 @@ def generate_signals(data, params) -> {ticker: DataFrame(entry, exit, [weight], 
 
 ## 运行
 ```bash
-cd /workspace/rsi-trading/engine
-/workspace/openevolve/.venv/bin/python run_wave1.py      # 重跑第一波
-/workspace/openevolve/.venv/bin/python sanity_check.py   # 引擎交叉核对
-/workspace/openevolve/.venv/bin/python sanity_v4.py      # 宪法 v4：买入持有与合成 2 倍跟踪检查
+cd <repo>/engine
+python run_wave1.py      # 重跑第一波
+python sanity_check.py   # 引擎交叉核对
+python sanity_v4.py      # 宪法 v4：买入持有与合成 2 倍跟踪检查
 ```
 
 ## 价值岛（2026-11-17，第一阶段）

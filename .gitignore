@@ -12,3 +12,7 @@ seeds/
 x_collection/
 robust_candidates/
 .venv/
+examples/out/
+.pytest_cache/
+evolve/guards/signal_cache/
+evolve/guards/logs/

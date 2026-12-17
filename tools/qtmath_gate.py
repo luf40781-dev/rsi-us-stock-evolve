@@ -2,11 +2,11 @@
 """qtmath 折损夏普门禁（DSR/PSR/Kelly/蒙特卡洛/破产风险）通用封装。2026-12-11 批次 batch_20261211_qtmath_gann_ibs 建立。
 
 来源：github.com/51bodila/quant-trading-math（MIT，numpy+scipy），本地副本 vendor/quant-trading-math
-（commit 19e52378，已 pip install -e 进 /workspace/pyenvs/research-venv，226 个单元测试全过）。
+（commit 19e52378，已 pip install -e 进 <venv>，226 个单元测试全过）。
 若当前解释器没装 qtmath，本文件会把 vendor 目录加进 sys.path 再导入。
 
 用法（任何回测脚本）：
-    import sys; sys.path.insert(0, '/workspace/rsi-trading/tools')
+    import sys; sys.path.insert(0, '<repo>/tools')
     from qtmath_gate import gate, format_gate
     g = gate(daily_returns, n_trials=100, trials_sharpe_std=sd_of_annual_sharpes, trade_returns=per_trade_net)
     print(format_gate(g))

@@ -23,7 +23,7 @@ from typing import Dict
 
 import pandas as pd
 
-ROOT = os.environ.get("RSI_ROOT", "/workspace/rsi-trading")
+ROOT = os.environ.get("RSI_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 ENGINE_DIR = os.path.join(ROOT, "engine")
 GUARD_DIR = os.path.dirname(os.path.abspath(__file__))
 LOG_DIR = os.environ.get("GUARD_LOG_DIR", os.path.join(GUARD_DIR, "logs"))

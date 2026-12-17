@@ -1,104 +1,156 @@
 # rsi-us-stock-evolve
 
-> **English summary.** A research-grade, *paper-trading-only* sandbox for a **recursively self-improving US-equity trading agent**. The system (1) harvests trading ideas from X and other public sources, (2) normalises each idea into a testable candidate, (3) backtests it with an anti-look-ahead, cost-aware evaluator, (4) evolves strategies with an **OpenEvolve-style LLM + MAP-Elites/island search**, (5) admits a rule into the "constitution" only after combination testing **and** wiring into the order code (enforced by automated gates), and (6) runs the survivors on an **IBKR paper account** with nightly reconciliation and deviation checks. Much of the operation is driven by **Grok / Grok Bot** (scheduled routines, collection, analysis, report-gating). 
-> **This repository is a sanitized excerpt. It is paper trading only, contains no credentials, account data, trade logs or market data, and makes **no performance claims**. Nothing here is investment advice.**
+**A self-improving US-stock research agent: it collects trading ideas every day, turns them into testable rules, backtests them without peeking at the future, evolves strategy code with an LLM, and only lets a rule trade (on paper) after it has passed combination tests and is wired into the order code.**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+![Paper trading only](https://img.shields.io/badge/trading-paper%20only-orange)
+![Built with Grok Bot](https://img.shields.io/badge/built%20with-Grok%20Bot-black)
+
+> **Paper trading only. No performance claims.** This repository is a sanitized excerpt of a private research system. It contains no credentials, broker account data, order or fill logs, market data, or third-party post text. Nothing here is investment advice.
 
 ---
 
-## 1. 目标
+## Why this is interesting
 
-做一个**能自我进化的美股交易研究系统**：
+Most "LLM trading bot" demos stop at generating a strategy. This project treats the **research process itself** as the thing being improved:
 
-1. 每天从 X（以及其它公开来源）自动收集交易技巧、风控规则、开源工具；
-2. 把每条想法拆成**可回测的候选规则**（入场/出场/适用行情/失败模式/验证方式）；
-3. 用带成本、防偷看未来数据（look-ahead）、防过拟合（训练/验证/保留段、DSR 等）的评估器回测；
-4. 用 **OpenEvolve 风格的 LLM 进化 + 多岛 / MAP-Elites 多样性** 搜索与改进策略代码；
-5. 规则必须**先通过组合测试、并接进真实下单代码**，才允许写入「交易宪法」；否则只能留在候选池——由脚本自动把关；
-6. 通过的规则在 **Interactive Brokers 模拟盘**上运行，每天对账、检查「规则信号 vs 实际执行」的偏离。
+- **Ideas come in continuously.** Scheduled Grok Bot routines read X and other public sources every day and turn posts into structured candidate rules.
+- **Evaluation is adversarial to the strategy.** The evaluator charges costs, forces a 10% stop on every trade, recomputes signals at 12 truncation dates to catch look-ahead, perturbs every numeric parameter by ±20%, and scores on several pre-2021 folds so a rule that only worked in one lucky period scores low. A deliberately cheating "peek into the future" strategy is kept in the repo as a negative control.
+- **Search is evolutionary.** Strategy code is mutated by an LLM inside an OpenEvolve-style multi-island / MAP-Elites search. Lessons from finished runs are written back into the next run's prompt, and pre-flight guards health-check, auto-repair and de-duplicate candidates before they spend an evaluation.
+- **Governance is code.** A rule may enter the "trading constitution" only if it has passed combination testing **and** is wired into the paper-order code. Automated gates fail the nightly check if anything else slips in.
+- **Execution is audited separately from the rules.** On the IBKR paper account, the nightly reconciliation splits P&L into "what the rule signals would have made" and "what the order-execution programs actually did", so an execution bug is never mistaken for a strategy failure.
 
-> 声明：**只做模拟盘（paper trading）**。本仓库不含任何账户、密钥、成交记录或行情数据，**不声明任何收益表现**。回测与模拟盘结果都不代表未来，也不构成投资建议。
+In short: an agent that is trying to improve not only its strategies but also the pipeline that judges them, with the judging rules enforced by scripts rather than by good intentions.
 
-## 2. 架构
+## The loop
 
 ```mermaid
 flowchart LR
-  subgraph Collect[收集 / Grok Bot 例程]
-    X[X 帖子 / 博主时间线] --> TS[tip_store.py 唯一写入口]
-    YT[YouTube / Reddit / GitHub 工具] --> TS
-    TS --> DUP[tip_dup_check / tip_cite_check 去重与引用核对]
-    DUP --> FAM[fam_assign 分族 + 排期]
+  subgraph C["1 · Collect (Grok Bot routines)"]
+    X["X posts / author timelines"] --> TS["tip_store.py<br/>single write entry"]
+    O["YouTube / Reddit / GitHub tools"] --> TS
+    TS --> DUP["tip_dup_check / tip_cite_check<br/>dedupe + source check"]
+    DUP --> FAM["fam_assign<br/>group by mechanism + schedule"]
   end
-  subgraph Test[回测 / 评估]
-    FAM --> EV[eval_engine + engine/evaluator.py]
-    EV --> LA[lookahead_check 防偷看]
-    EV --> ST[stat_checks / rescore 统计门槛]
-    ST --> LED[(试错总账 ledger.py)]
+  subgraph T["2 · Backtest and evaluate"]
+    FAM --> EV["eval_engine + engine/evaluator.py"]
+    EV --> LA["lookahead_check<br/>truncation + static scan"]
+    EV --> ST["stat_checks / rescore<br/>folds, DSR, controls"]
+    ST --> LED[("ledger.py<br/>hash-chained trial ledger")]
   end
-  subgraph Evolve[进化 OpenEvolve 风格]
-    SEED[evolve/*_seed.py 种子策略] --> OE[LLM 变异 + 多岛 / MAP-Elites]
-    LESS[make_lessons 教训回灌] --> OE
-    OE --> GUARD[evolve/guards 体检 / 修复 / 去重]
+  subgraph E["3 · Evolve (OpenEvolve-style)"]
+    SEED["evolve/*_seed.py"] --> OE["LLM mutation<br/>multi-island / MAP-Elites"]
+    LESS["make_lessons<br/>lessons fed back"] --> OE
+    OE --> GUARD["evolve/guards<br/>health check / repair / dedupe"]
     GUARD --> EV
     LED --> LESS
   end
-  subgraph Gov[治理闸门]
-    LED --> GATE[check_constitution_gate 宪法只留在跑规则]
-    GATE --> CONST[(交易宪法 / 动量线宪法)]
-    POOL[(候选池: 未测 / 未接线的规则)] -.不得进入.-> CONST
+  subgraph G["4 · Governance gates"]
+    LED --> GATE["check_constitution_gate"]
+    GATE --> CONST[("Constitutions:<br/>only rules live in paper trading")]
+    POOL[("Candidate pool:<br/>untested or unwired rules")] -. "may not enter" .-> CONST
   end
-  subgraph Paper[IBKR 模拟盘]
-    CONST --> ORD[开盘前下单程序]
-    ORD --> PRE[preopen_deviation_check 开盘前预检]
-    ORD --> REC[收盘对账 + 止损核对]
-    REC --> PNL[pnl_table / exec_split 盈亏表与规则盈亏 vs 执行盈亏]
-    PNL --> FB[模拟盘反馈研究总账]
+  subgraph P["5 · IBKR paper account"]
+    CONST --> ORD["pre-open order programs"]
+    ORD --> PRE["preopen_deviation_check"]
+    ORD --> REC["close reconciliation + stop check"]
+    REC --> SPLIT["pnl_table / exec_split<br/>rule P&L vs execution P&L"]
+    SPLIT --> FB["paper feedback to research ledger"]
     FB --> LESS
   end
 ```
 
-## 3. 流水线
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-| 阶段 | 做什么 | 本仓库里的代码 |
-|---|---|---|
-| 收集 | 候选想法统一经 `tip_store.py` 写入，校验排期标签、去重、引用 | `tools/tip_store.py`、`tip_dup_check.py`、`tip_cite_check.py`、`schedule_labels.py` |
-| 分族与排期 | 按机制把想法分族（均值回归、动量、日历效应……），决定回测批次，数据缺失的想法单独标记 | `tools/fam_assign.py`、`check_fam_data_routing.py` |
-| 回测评估 | 日线事件驱动回测、10% 强制止损、成本敏感性、12 个截断日期检测偷看未来 | `engine/`、`tools/eval_engine/`、`tools/lookahead_check.py` |
-| 统计纪律 | 训练/验证/保留段分离、多重检验（DSR）、随机入场与同仓位对照 | `tools/stat_checks.py`、`tools/rescore.py`、`engine/scoring_v6.*` |
-| 进化 | 多岛进化 + 教训回灌 + 前置体检/自动修代码/持仓去重 | `evolve/`、`tools/make_lessons.py`、`tools/evolve_cycle.py` |
-| 情境（行情）标签 | 把规则放进「什么行情下能赚钱」的格子里评估，而不是只看全时段 | `tools/regime/` |
-| 治理 | 宪法只放真正在跑的规则；候选池放其余；守护脚本每晚检查 | `tools/check_constitution_gate.py`、`tools/check_*.py`、`governance/` |
-| 模拟盘 | 规则信号 → 订单 → 对账 → 盈亏表；检测「规则信号 vs 实际成交」偏离 | `tools/paper/`、`tools/paper_momentum/` |
+## Quickstart (runs on the included code, synthetic data)
 
-## 4. 治理闸门（这个项目最不寻常的部分）
-
-- **宪法只收「已测 + 已接线」的规则**：`check_constitution_gate.py` 扫描宪法正文，任何未完成组合测试、未接入下单代码的条款都会让检查失败；这类条款只能放候选池。
-- **唯一写入口**：候选库只能通过 `tip_store.py` 写，且拒绝不存在的排期标签、重复条目、没有出处的条目。
-- **偷看未来数据 = 0 分**：评估器在多个截断日重算信号，故意写的偷看策略已验证会被否决。
-- **规则盈亏 vs 执行盈亏拆分**（`exec_split.py`）：把「规则本身赚亏」和「下单程序偏离造成的赚亏」分开记账，防止把执行 bug 误当策略失败。
-- **开盘前偏离预检**（`preopen_deviation_check.py`）：只读，开盘前比较虚拟规则账与实际持仓/止损口径，发现程序漏单或止损口径回退就报警（不拦单）。
-- **同类错误第二次出现就写成自动检查**，而不是只写进说明文字（见 `governance/SDD_流程.md`：需求 → 验收清单 → 改动 → 逐条验收 → 按路径提交）。
-- **报告出口闸**：`report_gate.py`、`reply_lint.py` 等对对外汇报做格式与口径核对（统一盈亏表、列名、语言）。
-
-## 5. Grok / Grok Bot 的用法
-
-- **收集**：定时例程用 Grok Bot 的 X 读取能力，每天扫描、汇总帖子，对有价值的作者“深挖”其时间线、引用的 GitHub 仓库和历史帖。
-- **分析**：Grok / Codex 把帖子拆成固定格式（来源 / 硬规则 / 触发行情 / 失败模式 / 验证），再由脚本做去重与分族。
-- **自动化**：Grok Bot 的定时例程负责每日回测批次、夜间守护检查、模拟盘开盘前/收盘后流程、报告生成与发前核对。
-- **进化后端**：评估器与 OpenEvolve 兼容；LLM 后端可以换成 Codex 等 CLI 后端（`evolve/config_2islands_codex.yaml`）。
-
-## 6. 目录说明
-
-```
-engine/        回测引擎、评估器、评分、示例策略（tip_xxx 都是公开经典规则的实现）
-evolve/        进化种子、配置生成器、前置护栏（体检/修复/去重）、因子库
-tools/         候选库、分族排期、评估引擎、统计检验、治理闸门、模拟盘盈亏工具
-governance/    SDD 开发流程、试错总账代码、SDD 模板
+```bash
+git clone https://github.com/luf40781-dev/rsi-us-stock-evolve.git
+cd rsi-us-stock-evolve
+python -m pip install -r requirements.txt
+python examples/quickstart_synthetic.py
 ```
 
-## 7. 这个仓库里**没有**什么
+The script needs no downloads, no market data and no accounts. It generates seeded **synthetic** daily prices with switching regimes, runs three included example strategies through the project's own event-driven backtester (`engine/backtester.py`, with costs and the forced 10% stop), runs a deliberate look-ahead "peek" rule next to the same rule with the future removed, and runs the static look-ahead scanner (`tools/lookahead_check.py`) over the included strategies. It writes `examples/out/quickstart_summary.json` and the two charts below.
 
-为了公开，已经**刻意移除**：全部凭据与登录脚本、券商账户号与订单/成交记录、真实持仓与盈亏账本、行情/基本面数据、第三方帖子原文（候选库只在本地）、对话记录、个人路径与联系方式。因此多数脚本是**代码摘录**，缺少数据与配套目录，不能直接一键运行；它们用来展示方法与结构。
+Because the prices are synthetic, **the numbers show only that the pipeline runs**. They say nothing about any strategy.
 
-## 8. 许可
+| Example strategies through the backtester | Look-ahead: a rule that knows tomorrow |
+|---|---|
+| ![Synthetic quickstart equity curves](docs/img/quickstart_synthetic_equity.png) | ![Look-ahead demo on synthetic data](docs/img/lookahead_demo_synthetic.png) |
 
-MIT，见 `LICENSE`。第三方策略思想归原作者所有，代码里只保留公开的规则描述与出处标注。
+What the scanner prints: it flags the intentional peek strategy `engine/strategies_momentum/peek_future_v1.py` (`shift(-20)`), and also `tip_034_champion.py`, where `years.shift(-1)` only looks at the trading calendar to find each year's last trading day. That second hit is a known false positive of a static pattern scan; the dynamic truncation test in the evaluator is the real arbiter.
+
+Self-tests that run without the private data:
+
+```bash
+python tools/lookahead_check.py --self-test
+python -m pytest -q evolve/factors/tests
+```
+
+The guard tests in `evolve/guards/tests/` (`tools/paper/strategies/` holds the two frozen reference strategies they compare against) need the private constitution file, trial ledger and market data, so most of them cannot pass in this excerpt.
+
+## What's in each folder
+
+| Path | Contents |
+|---|---|
+| `engine/` | Event-driven daily backtester, the OpenEvolve-compatible evaluator, scoring config, and example strategies (`strategies/tip_*.py` are implementations of well-known public rules such as RSI(2), 200-day timing, IBS, Turtle). |
+| `engine/strategies_momentum/` | Cross-sectional momentum and CAN SLIM / Minervini-style templates, plus the intentional look-ahead negative control. |
+| `evolve/` | Evolution seeds, config builder that injects lessons into prompts, a 2-island config, Alpha158 factor library, and `guards/` (pre-flight health check, auto-repair, position-based de-duplication, trial counting). |
+| `tools/` | Candidate store, de-duplication and citation checks, family assignment, evaluation engine, statistics, look-ahead scan, regime detection, governance gates, adversarial review. |
+| `tools/paper/`, `tools/paper_momentum/` | Paper-trading helpers: P&L table, rule-vs-execution split, sell-reason report, parity and pre-open deviation checks. |
+| `governance/` | Hash-chained research-trial ledger and the spec-driven development (SDD) process. |
+| `examples/` | Synthetic-data quickstart. |
+| `docs/` | Architecture notes and generated charts. |
+
+## How Grok / Grok Bot is used
+
+- **Scheduled routines.** Grok Bot routines run the daily rhythm: collect posts, analyse them, run backtest batches, run nightly guard checks, run the pre-open and after-close paper-trading steps, and produce reports that pass a pre-send check.
+- **Collection and author deep-dives.** Routines use Grok Bot's X reading to scan posts, then dig into promising authors' timelines, linked GitHub repositories and older posts for more testable rules.
+- **Analysis into a fixed format.** Grok (sometimes with Codex) rewrites each idea as *source / hard rules / regime and trigger / failure modes / validation*, after which scripts de-duplicate and assign families.
+- **Subagents and a persistent Linux box.** Longer jobs (backtests, evolution runs, report generation, repository sanitising) run on Grok Bot's persistent Linux machine, with subagents doing bounded pieces of work and the main conversation checking results.
+- **Evolution backend.** The evaluator is OpenEvolve-compatible. The included config uses a Codex app-server backend; the LLM backend is pluggable.
+
+## Gates and safety design
+
+- **Constitution gate.** `tools/check_constitution_gate.py` checks that every rule in the constitutions is marked as wired into running paper code, that clause text matches the registered rules, and that nothing carrying "untested / not wired" wording appears. Violations fail the nightly check.
+- **Single write entry for candidates.** `tools/tip_store.py` rejects unknown schedule labels, duplicates and entries without a source.
+- **Look-ahead is a hard veto.** Static scan (`shift(-N)`, centered windows, back-fill), a one-day extra-delay check, and recomputation at 12 truncation dates in the evaluator. The intentional peek strategy is verified to be rejected.
+- **Overfitting discipline.** Train / validation / sealed holdout split (selection uses pre-2021 data only), multi-fold scoring, cost stress, parameter perturbation, deflated Sharpe ratio in the ledger, and a hash-chained trial ledger so the number of attempts is counted.
+- **Rule P&L vs execution P&L.** `tools/paper/exec_split.py` and `tools/paper_momentum/virtual_vs_live.py` separate strategy results from order-execution drift.
+- **Pre-open deviation check.** Read-only comparison of the virtual rule book with actual paper positions and stops before the open; it warns, it does not block orders.
+- **Repeated mistakes become checks.** When the same kind of error happens twice, it is turned into an automated check script instead of another written reminder (see `governance/SDD_流程.md`).
+- **Report gate.** `tools/report_gate.py` and `tools/reply_lint.py` check outgoing reports for format and consistency.
+- **No real money.** The system runs on an IBKR paper account only.
+
+## Honest status
+
+- This is a **sanitized excerpt**: credentials, login scripts, account identifiers, orders and fills, holdings and P&L ledgers, market and fundamental data, collected post text, and private paths were removed on purpose. Many scripts therefore expect local data or helper modules that are not included and cannot run end to end here. They are included to show the method and structure. The quickstart above is the part that runs as-is.
+- Some included tests need private modules or data (for example the paper-report tests); the guard and factor tests and the look-ahead self-test run.
+- Mapping each strategy to the market regimes where it works (regime detection lives in `tools/regime/`) is in progress; the regime grid is not yet validated.
+- Evolution runs use the OpenEvolve-style engine today; results are research, not a track record.
+- The system is paper trading only and this repository makes no claim about returns.
+
+## Roadmap
+
+1. **OpenEvolve (current):** LLM-mutated strategy code, multi-island / MAP-Elites diversity, lesson feedback, guarded evaluation.
+2. **Regime mapping:** define market regimes mechanically, test each candidate only in the historical periods of its own regime, and wire passing rules behind a regime switch.
+3. **ASI-Evolve (next):** move from evolving strategy code toward evolving the research pipeline itself (candidate generation, evaluation design and gate design), while keeping the same anti-look-ahead and governance gates.
+4. **Longer term:** only after paper-trading experience is mature would any real-money step be considered, and only by explicit owner decision.
+
+## 中文简介
+
+这是一个**会自我改进的美股研究系统**的公开摘录（**只做模拟盘**）：
+
+1. Grok Bot 定时例程每天从 X 等公开来源收集交易想法，整理成可回测的候选规则；
+2. 用带交易成本、强制 10% 止损、防偷看未来数据的评估器回测；
+3. 用 OpenEvolve 风格的大模型多岛进化改进策略代码，并把上一轮的教训写回下一轮提示词；
+4. 规则必须**通过组合测试并且接进下单代码**，才允许写进「交易宪法」，其余留在候选池，由脚本自动把关；
+5. 在 IBKR 模拟盘上运行，每天对账，并把「规则本身的盈亏」和「下单程序偏离造成的盈亏」分开记账。
+
+快速体验（不需要任何数据或账户）：`pip install -r requirements.txt && python examples/quickstart_synthetic.py`。图里用的是随机生成的**合成数据**，只说明流程能跑通，不代表任何收益。本仓库不含密钥、账户信息、成交记录或行情数据，**不声明任何收益表现**，也不构成投资建议。
+
+## License
+
+MIT, see [LICENSE](LICENSE). Third-party strategy ideas belong to their original authors; the code keeps only public rule descriptions and source attributions.

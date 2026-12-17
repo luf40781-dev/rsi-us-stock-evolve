@@ -2,7 +2,7 @@
 # Guarded OpenEvolve run (P1 health + repair, P2 train-only dedup, P3 card retrieval). Same args as run_one_evolve.sh.
 # Base evaluator (C36, 2026-12-05): default evolve/evaluator_c36.py (统一测评引擎 tools/eval_engine). Fallback: GUARD_BASE_EVALUATOR=engine/evaluator.py.
 set -euo pipefail
-ROOT=/workspace/rsi-trading
+ROOT="${RSI_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 OUT="${1:?output dir}"
 export GUARD_RUN_LABEL="${GUARD_RUN_LABEL:-$(basename "$OUT")}"
 export RSI_ROOT="$ROOT"
@@ -11,5 +11,5 @@ export GUARD_BASE_EVALUATOR="${GUARD_BASE_EVALUATOR:-${EVALUATOR:-evolve/evaluat
 export EVALUATOR="evolve/guards/guarded_evaluator.py"
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
 cd "$ROOT"
-/workspace/openevolve/.venv/bin/python -m evolve.guards.dedup refresh >/dev/null
+"${PYTHON:-python3}" -m evolve.guards.dedup refresh >/dev/null
 exec "$ROOT/tools/run_one_evolve.sh" "$@"

@@ -22,7 +22,7 @@ from __future__ import annotations
 import argparse, copy, csv, glob, json, math, os, sys
 from types import SimpleNamespace
 
-ROOT = "/workspace/rsi-trading"
+ROOT = os.environ.get("RSI_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, f"{ROOT}/tools/ib")
 OUTDIR = f"{ROOT}/results/paper_momentum/preopen_check"

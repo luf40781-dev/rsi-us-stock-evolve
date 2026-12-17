@@ -2,7 +2,7 @@
 
 `evolve/factors/alpha158.py` 把 Qlib 的 Alpha158 共 **158 个量价因子**改写成纯 numpy/pandas，可直接用在我们的美股日线数据上，并且**只看过去**：第 t 天的值只用到 t 天及以前的数据。
 
-- 来源：github.com/microsoft/qlib，提交 `54355232463878d2eebb91fe0ee5fa7fa1f5976c`（2026-10-08）。本地副本在 `/workspace/refs/qlib`。定义见 `qlib/contrib/data/loader.py` 里的 `Alpha158DL.get_feature_config`，配置取自 `qlib/contrib/data/handler.py` 的 Alpha158：`kbar` 全部、`price` 取 OPEN/HIGH/LOW/VWAP 的当天值、`rolling` 全部，窗口 5/10/20/30/60。
+- 来源：github.com/microsoft/qlib，提交 `54355232463878d2eebb91fe0ee5fa7fa1f5976c`（2026-10-08）。本地副本在 a local Qlib checkout。定义见 `qlib/contrib/data/loader.py` 里的 `Alpha158DL.get_feature_config`，配置取自 `qlib/contrib/data/handler.py` 的 Alpha158：`kbar` 全部、`price` 取 OPEN/HIGH/LOW/VWAP 的当天值、`rolling` 全部，窗口 5/10/20/30/60。
 - 数量：K线形态 9 + 价格位置 4 + 滚动价格 105 + 滚动量价 40 = **158**，与 Qlib 一一对应（单元测试直接运行 Qlib 源码里的函数，逐个核对名字和公式）。
 - 默认的 Alpha158 **不含** VOLUME0–4（成交量当天值）这一族，所以这里也没有。
 
@@ -41,8 +41,8 @@ A.factor_table()                            # 158 行：名字、公式、族、
 ## 测试
 
 ```
-cd /workspace/rsi-trading
-/workspace/openevolve/.venv/bin/python -m unittest evolve.factors.tests.test_alpha158 -v
+cd <repo>
+python -m unittest evolve.factors.tests.test_alpha158 -v
 ```
 
 测试只用 1995–2014 年的合成数据，覆盖以下几项：

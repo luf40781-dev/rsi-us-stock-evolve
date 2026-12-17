@@ -1,6 +1,6 @@
 """Tests for evolve/factors/alpha158.py.
 
-Run: cd /workspace/rsi-trading && /workspace/openevolve/.venv/bin/python -m unittest evolve.factors.tests.test_alpha158 -v
+Run: cd <repo> && python -m unittest evolve.factors.tests.test_alpha158 -v
 Synthetic data only (1995-2014); no file access by the library; no 2021+ data.
 """
 import ast
@@ -17,7 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 sys.path.insert(0, ROOT)
 from evolve.factors import alpha158 as A  # noqa: E402
 
-QLIB_LOADER = "/workspace/refs/qlib/qlib/contrib/data/loader.py"
+QLIB_LOADER = os.environ.get("QLIB_LOADER", "")  # optional local Qlib checkout; parity test skips if absent
 
 
 def synth(n=1500, seed=7, start="2003-01-02"):

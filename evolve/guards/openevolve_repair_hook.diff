@@ -14,7 +14,7 @@ index 537d037..8fc01a6 100644
 +        if _rsi_os.environ.get("RSI_GUARD_REPAIR") == "1":
 +            try:
 +                import sys as _rsi_sys
-+                _rsi_root = _rsi_os.environ.get("RSI_ROOT", "/workspace/rsi-trading")
++                _rsi_root = _rsi_os.environ.get("RSI_ROOT", ".")
 +                if _rsi_root not in _rsi_sys.path:
 +                    _rsi_sys.path.insert(0, _rsi_root)
 +                from evolve.guards.repair import openevolve_hook as _rsi_hook

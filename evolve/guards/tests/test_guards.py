@@ -1,6 +1,6 @@
 """Unit tests for evolve/guards (P1 health + repair, P2 dedup, P3 cards, wrapper wiring).
 
-Run:  cd /workspace/rsi-trading && /workspace/openevolve/.venv/bin/python -m unittest evolve.guards.tests.test_guards -v
+Run:  cd <repo> && python -m unittest evolve.guards.tests.test_guards -v
 No LLM calls (repair uses a mock), no backtests, no data after 2014-12-31.
 """
 import json

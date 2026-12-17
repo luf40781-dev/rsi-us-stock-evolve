@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 DEFAULT_MAX_DATE = "2020-12-31"
-DEFAULT_EDGAR_PATH = "/workspace/rsi-trading/engine/data/earnings/edgar_8k_202_dates.csv.gz"
+DEFAULT_EDGAR_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "earnings", "edgar_8k_202_dates.csv.gz")
 
 
 class HoldoutLeakageError(ValueError):

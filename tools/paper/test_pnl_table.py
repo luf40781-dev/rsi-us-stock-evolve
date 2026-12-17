@@ -20,16 +20,16 @@ import presend_check as pc  # noqa: E402
 
 class FormulaTests(unittest.TestCase):
     def test_contribution_identity_1202(self):
-        self.assertEqual(pt.contribution(85219.63, 50142.78, 34780.0), 296.85)
-        self.assertEqual(pt.contribution(30243.87, 49424.09, -19250.0), 69.78)
-        self.assertEqual(pt.contribution(34170.99, 49615.24, -15530.0), 85.75)
+        self.assertEqual(pt.contribution(86454.19, 51377.34, 34780.0), 296.85)
+        self.assertEqual(pt.contribution(31478.43, 50658.65, -19250.0), 69.78)
+        self.assertEqual(pt.contribution(35405.55, 50849.80, -15530.0), 85.75)
         self.assertEqual(round(69.78 + 85.75 + 296.85, 2), 452.38)
-        self.assertEqual(round(149634.49 - 149182.11, 2), 452.38)
+        self.assertEqual(round(150869.05 - 150416.67, 2), 452.38)
 
     def test_money_and_status(self):
         self.assertEqual(pt.money_pnl(-384.57), "−$384.57")
         self.assertEqual(pt.money_pnl(452.38), "+$452.38")
-        self.assertEqual(pt.money(85219.63), "$85,219.63")
+        self.assertEqual(pt.money(86454.19), "$86,454.19")
         self.assertEqual(pt.pct(-0.004493), "−0.45%")
         self.assertEqual(pt.status_mark(-384.57, 439.63), "⚠")
         self.assertEqual(pt.status_mark(10, 10), "✅")
@@ -43,7 +43,7 @@ class Live20261202Tests(unittest.TestCase):
     generated 2026-12-02 22:58；说明见同目录 REPORT.md:13,20,21,34）
     run8/run6b 还是暂估：沿用 12/01 收盘 30,243.87 / 34,170.99，today=0，
     合计净值 149,634.49、11/30 起 +452.38。之后官方 ib_recon 写入 12/02 收盘
-    （run8 30,288.37 / +44.50，run6b 34,166.24 / −4.75），合计 149,674.24、
+    （run8 30,288.37 / +44.50，run6b 34,166.24 / −4.75），合计 150,908.80、
     11/30 起 +492.13。这组官方数字在 C212 回补 12/04 之前就已经在
     results/c212_ib_recon_2026-12-04/backup/daily_summary.csv 的 12/02 行里，
     与当前 results/paper/daily_summary.csv 一致；不是 C212 改写了 12/02，
@@ -60,22 +60,22 @@ class Live20261202Tests(unittest.TestCase):
 
     def test_only_one_10d_number(self):
         g = self.data["goal"]
-        # 来源：results/paper/daily_summary.csv 2026-12-02 total.nav=149674.24
-        # 较起点 = 149674.24 − 149182.11 = 492.13
+        # 来源：results/paper/daily_summary.csv 2026-12-02 total.nav=150908.80
+        # 较起点 = 150908.80 − 150416.67 = 492.13
         self.assertEqual(g["pnl_vs_start"], 492.13)
-        self.assertEqual(g["total_nav"], 149674.24)
-        self.assertEqual(g["start_nav"], 149182.11)
+        self.assertEqual(g["total_nav"], 150908.80)
+        self.assertEqual(g["start_nav"], 150416.67)
         self.assertEqual(g["gap_to_1000"], 507.87)
         self.assertEqual(g["day_n"], 3)
         # 旧的错误数不得再出现为「合计 10 天盈亏」
         self.assertNotEqual(g["pnl_vs_start"], 423.66)
         # C149 暂估合计，已被官方 12/02 对账取代
         self.assertNotEqual(g["pnl_vs_start"], 452.38)
-        self.assertNotEqual(g["total_nav"], 149634.49)
+        self.assertNotEqual(g["total_nav"], 150869.05)
 
     def test_sleeve_columns(self):
         m = self.data["sleeves"]["momentum"]
-        self.assertEqual(m["nav"], 85219.63)
+        self.assertEqual(m["nav"], 86454.19)
         self.assertEqual(m["today"], -384.57)
         self.assertEqual(m["since_goal"], 296.85)
         self.assertEqual(m["since_start"], 439.63)
@@ -84,12 +84,12 @@ class Live20261202Tests(unittest.TestCase):
         r8 = self.data["sleeves"]["run8"]
         r6 = self.data["sleeves"]["run6b"]
         # 官方 ib_recon：daily_summary.csv 2026-12-02 run8/run6b
-        self.assertEqual(r8["nav"], 30288.37)
+        self.assertEqual(r8["nav"], 31522.93)
         self.assertEqual(r8["today"], 44.50)
         self.assertEqual(r8["since_goal"], 114.28)
         self.assertEqual(r8["since_start"], -461.63)
         self.assertFalse(r8["provisional"])
-        self.assertEqual(r6["nav"], 34166.24)
+        self.assertEqual(r6["nav"], 35400.80)
         self.assertEqual(r6["today"], -4.75)
         self.assertEqual(r6["since_goal"], 81.00)
         self.assertEqual(r6["since_start"], -303.76)
@@ -109,7 +109,7 @@ class Live20261202Tests(unittest.TestCase):
     def test_markdown_plain_and_c74(self):
         md = pt.render_md(self.data)
         self.assertIn("+$492.13", md)
-        self.assertIn("$149,674.24", md)
+        self.assertIn("$150,908.80", md)
         self.assertIn("−$384.57", md)
         self.assertIn("+$296.85", md)
         self.assertIn("+$439.63", md)
@@ -149,14 +149,14 @@ class GoalCsvRecomputeTests(unittest.TestCase):
         # 12/02 官方已对账：results/paper/daily_summary.csv 与
         # results/paper/goal_10d_2026-11-30.csv；11/30、12/01 与 C149 相同。
         self.assertEqual(by["2026-12-02"]["pnl_vs_start"], "492.13")
-        self.assertEqual(by["2026-12-02"]["total_nav"], "149674.24")
+        self.assertEqual(by["2026-12-02"]["total_nav"], "150908.80")
         self.assertEqual(by["2026-12-02"]["run8"], "114.28")
         self.assertEqual(by["2026-12-02"]["run6b"], "81.00")
         self.assertEqual(by["2026-12-02"]["momentum"], "296.85")
         self.assertEqual(by["2026-12-01"]["pnl_vs_start"], "836.95")
-        self.assertEqual(by["2026-12-01"]["total_nav"], "150019.06")
+        self.assertEqual(by["2026-12-01"]["total_nav"], "151253.62")
         self.assertEqual(by["2026-11-30"]["pnl_vs_start"], "18.48")
-        self.assertEqual(by["2026-11-30"]["total_nav"], "149200.59")
+        self.assertEqual(by["2026-11-30"]["total_nav"], "150435.15")
 
 
 class NonTradingDayFallbackTests(unittest.TestCase):
@@ -213,17 +213,17 @@ class NonTradingDayFallbackTests(unittest.TestCase):
                 self.assertEqual(sat["sleeves"][sl][k], fri["sleeves"][sl][k], f"{sl}.{k}")
                 self.assertEqual(sun["sleeves"][sl][k], fri["sleeves"][sl][k], f"sun {sl}.{k}")
         # 与 C212 对账 / 周报沿用的 12/04 收盘一致（来源 daily_summary.csv）
-        self.assertEqual(sat["goal"]["total_nav"], 148841.64)
+        self.assertEqual(sat["goal"]["total_nav"], 150076.20)
         self.assertEqual(sat["goal"]["pnl_vs_start"], -340.47)
-        self.assertEqual(sat["sleeves"]["momentum"]["nav"], 84942.83)
+        self.assertEqual(sat["sleeves"]["momentum"]["nav"], 86177.39)
         self.assertEqual(sat["sleeves"]["momentum"]["today"], -74.15)
         self.assertEqual(sat["sleeves"]["momentum"]["since_goal"], 20.05)
         self.assertEqual(sat["sleeves"]["momentum"]["since_start"], 162.83)
-        self.assertEqual(sat["sleeves"]["run8"]["nav"], 30002.07)
+        self.assertEqual(sat["sleeves"]["run8"]["nav"], 31236.63)
         self.assertEqual(sat["sleeves"]["run8"]["today"], -280.38)
         self.assertEqual(sat["sleeves"]["run8"]["since_goal"], -172.02)
         self.assertEqual(sat["sleeves"]["run8"]["since_start"], -747.93)
-        self.assertEqual(sat["sleeves"]["run6b"]["nav"], 33896.74)
+        self.assertEqual(sat["sleeves"]["run6b"]["nav"], 35131.30)
         self.assertEqual(sat["sleeves"]["run6b"]["today"], -277.50)
         self.assertEqual(sat["sleeves"]["run6b"]["since_goal"], -188.50)
         self.assertEqual(sat["sleeves"]["run6b"]["since_start"], -573.26)
@@ -234,7 +234,7 @@ class NonTradingDayFallbackTests(unittest.TestCase):
         self.assertIn("最近交易日（12/04 周五）赚/亏", md)
         self.assertNotIn("| 线 | 当前净值 | 今天赚/亏 |", md)
         self.assertIn("统一盈亏表（2026-12-04）", md)
-        self.assertIn("$148,841.64", md)
+        self.assertIn("$150,076.20", md)
         cell_unknown = [ln for ln in md.splitlines() if ln.startswith("|") and "未知" in ln]
         self.assertEqual(cell_unknown, [])
         fri_md = pt.render_md(fri)
@@ -250,7 +250,7 @@ class NonTradingDayFallbackTests(unittest.TestCase):
         rows = pt.goal_rows(self.daily, pt.load_baseline(), "2026-12-05")
         self.assertTrue(rows)
         self.assertEqual(rows[-1]["date"], "2026-12-04")
-        self.assertEqual(rows[-1]["total_nav"], "148841.64")
+        self.assertEqual(rows[-1]["total_nav"], "150076.20")
         self.assertEqual(rows[-1]["pnl_vs_start"], "-340.47")
 
 
