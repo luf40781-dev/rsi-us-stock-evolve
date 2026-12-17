@@ -2,6 +2,8 @@
 
 **A self-improving US-stock research agent: it collects trading ideas every day, turns them into testable rules, backtests them without peeking at the future, evolves strategy code with an LLM, and only lets a rule trade (on paper) after it has passed combination tests and is wired into the order code.**
 
+![Project overview map 项目总图](docs/img/project_overview.png)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Paper trading only](https://img.shields.io/badge/trading-paper%20only-orange)
@@ -23,43 +25,9 @@ Most "LLM trading bot" demos stop at generating a strategy. This project treats 
 
 In short: an agent that is trying to improve not only its strategies but also the pipeline that judges them, with the judging rules enforced by scripts rather than by good intentions.
 
-## The loop
+## Project overview · 项目总图
 
-```mermaid
-flowchart LR
-  subgraph C["1 · Collect (Grok Bot routines)"]
-    X["X posts / author timelines"] --> TS["tip_store.py<br/>single write entry"]
-    O["YouTube / Reddit / GitHub tools"] --> TS
-    TS --> DUP["tip_dup_check / tip_cite_check<br/>dedupe + source check"]
-    DUP --> FAM["fam_assign<br/>group by mechanism + schedule"]
-  end
-  subgraph T["2 · Backtest and evaluate"]
-    FAM --> EV["eval_engine + engine/evaluator.py"]
-    EV --> LA["lookahead_check<br/>truncation + static scan"]
-    EV --> ST["stat_checks / rescore<br/>folds, DSR, controls"]
-    ST --> LED[("ledger.py<br/>hash-chained trial ledger")]
-  end
-  subgraph E["3 · Evolve (OpenEvolve-style)"]
-    SEED["evolve/*_seed.py"] --> OE["LLM mutation<br/>multi-island / MAP-Elites"]
-    LESS["make_lessons<br/>lessons fed back"] --> OE
-    OE --> GUARD["evolve/guards<br/>health check / repair / dedupe"]
-    GUARD --> EV
-    LED --> LESS
-  end
-  subgraph G["4 · Governance gates"]
-    LED --> GATE["check_constitution_gate"]
-    GATE --> CONST[("Constitutions:<br/>only rules live in paper trading")]
-    POOL[("Candidate pool:<br/>untested or unwired rules")] -. "may not enter" .-> CONST
-  end
-  subgraph P["5 · IBKR paper account"]
-    CONST --> ORD["pre-open order programs"]
-    ORD --> PRE["preopen_deviation_check"]
-    ORD --> REC["close reconciliation + stop check"]
-    REC --> SPLIT["pnl_table / exec_split<br/>rule P&L vs execution P&L"]
-    SPLIT --> FB["paper feedback to research ledger"]
-    FB --> LESS
-  end
-```
+The map follows the seven modules of the project: **Collector 搜集员**, **Backtester 回测员**, **Adversarial Review / expert panel 反方审 · 专家团**, **Verdict 复核结论**, **Gates & Constitution 总控**, **Trader · IB paper 交易员**, and **Reporter 汇报员**, with the **Evolution Engine 进化引擎** improving strategies against the same backtester and results feeding back as lessons. A more detailed file-level flow is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#detailed-flow).
 
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

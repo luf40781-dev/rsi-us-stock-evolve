@@ -66,3 +66,41 @@ Grok Bot provides the scheduled routines, the X reading used for collection, sub
 ## 5. Roadmap
 
 OpenEvolve-style strategy evolution (current) → regime mapping with regime switches → ASI-Evolve, extending evolution from strategy code to the research pipeline itself, under the same gates.
+
+## Detailed flow
+
+```mermaid
+flowchart LR
+  subgraph C["1 · Collect (Grok Bot routines)"]
+    X["X posts / author timelines"] --> TS["tip_store.py<br/>single write entry"]
+    O["YouTube / Reddit / GitHub tools"] --> TS
+    TS --> DUP["tip_dup_check / tip_cite_check<br/>dedupe + source check"]
+    DUP --> FAM["fam_assign<br/>group by mechanism + schedule"]
+  end
+  subgraph T["2 · Backtest and evaluate"]
+    FAM --> EV["eval_engine + engine/evaluator.py"]
+    EV --> LA["lookahead_check<br/>truncation + static scan"]
+    EV --> ST["stat_checks / rescore<br/>folds, DSR, controls"]
+    ST --> LED[("ledger.py<br/>hash-chained trial ledger")]
+  end
+  subgraph E["3 · Evolve (OpenEvolve-style)"]
+    SEED["evolve/*_seed.py"] --> OE["LLM mutation<br/>multi-island / MAP-Elites"]
+    LESS["make_lessons<br/>lessons fed back"] --> OE
+    OE --> GUARD["evolve/guards<br/>health check / repair / dedupe"]
+    GUARD --> EV
+    LED --> LESS
+  end
+  subgraph G["4 · Governance gates"]
+    LED --> GATE["check_constitution_gate"]
+    GATE --> CONST[("Constitutions:<br/>only rules live in paper trading")]
+    POOL[("Candidate pool:<br/>untested or unwired rules")] -. "may not enter" .-> CONST
+  end
+  subgraph P["5 · IBKR paper account"]
+    CONST --> ORD["pre-open order programs"]
+    ORD --> PRE["preopen_deviation_check"]
+    ORD --> REC["close reconciliation + stop check"]
+    REC --> SPLIT["pnl_table / exec_split<br/>rule P&L vs execution P&L"]
+    SPLIT --> FB["paper feedback to research ledger"]
+    FB --> LESS
+  end
+```
